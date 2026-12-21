@@ -149,8 +149,8 @@ footer,body.player-collapsed footer{padding-bottom:calc(var(--player-height) + 3
 <section class="hero" id="live">
 <div><div class="eyebrow">Некоммерческое фан-радио</div><h1>Vita Fan Radio</h1><p class="lead">P.S.: Вита, я сделал интернет-радио в подарок💜, так как я знаю, что ты очень любишь музыку, наверняка ты захочешь и здесь послушать музыку, пока ротация радио ещё в разработке</p>
 
-<a class="btn primary" id="heroPlay" href="https://vitafanradio.listen2myradio.com/" target="_blank" rel="noopener noreferrer" aria-label="Слушать эфир (новая вкладка)"><span aria-hidden="true" class="play-symbol">▶</span><span class="play-label">Слушать эфир</span></a>
-<p class="status" id="audioStatus" role="status">Откроется страница станции на Listen2MyRadio в новой вкладке.</p>
+<a class="btn primary" id="heroPlay" href="http://uk20freenew.listen2myradio.com:18485/stream" target="_blank" rel="noopener noreferrer" aria-label="Слушать эфир (новая вкладка)"><span aria-hidden="true" class="play-symbol">▶</span><span class="play-label">Слушать эфир</span></a>
+<p class="status" id="audioStatus" role="status">Прямой поток откроется в новой вкладке. Некоторые браузеры могут не воспроизвести HTTP-аудио.</p>
 </div>
 <div class="now"><div class="now-top"><span>ПОСЛЕДНИЙ ТРЕК В ЭФИРЕ</span></div>
 <div class="track" id="liveTrackTitle">Нажмите «Слушать эфир»</div><div class="artist" id="liveTrackArtist">Vita Fan Radio</div>
@@ -195,7 +195,7 @@ footer,body.player-collapsed footer{padding-bottom:calc(var(--player-height) + 3
 <section class="info-panel" id="about"><div class="eyebrow">О проекте</div><h2>Vita Fan Radio</h2><p>Неофициальный некоммерческий фан-сайт о творчестве Виталии Корниенко.</p><p>Эфир ведётся с помощью RadioBOSS. Доступность трансляции зависит от вещательного сервера и вашего подключения.</p></section>
 </main>
 <footer class="wrap"><span>Vita Fan Radio · Неофициальный некоммерческий фан-сайт</span><span>Музыка и видео — их правообладателям.</span></footer>
-<div aria-label="Радиоплеер" class="player" id="radioPlayer"><div class="wrap player-tools"><button aria-controls="radioPlayerControls" aria-expanded="true" class="player-toggle" id="playerToggle" type="button"><span aria-hidden="true" id="playerToggleIcon">⌄</span><span id="playerToggleLabel">Свернуть плеер</span></button></div><div class="wrap player-inner" id="radioPlayerControls"><a class="btn primary round" id="mainPlay" href="https://vitafanradio.listen2myradio.com/" target="_blank" rel="noopener noreferrer" aria-label="Слушать эфир (новая вкладка)"><span aria-hidden="true" class="play-symbol">▶</span></a><div class="player-info"><strong id="playerTitle">Vita Fan Radio</strong><small id="playerArtist">Эфир на Listen2MyRadio</small></div></div></div>
+<div aria-label="Радиоплеер" class="player" id="radioPlayer"><div class="wrap player-tools"><button aria-controls="radioPlayerControls" aria-expanded="true" class="player-toggle" id="playerToggle" type="button"><span aria-hidden="true" id="playerToggleIcon">⌄</span><span id="playerToggleLabel">Свернуть плеер</span></button></div><div class="wrap player-inner" id="radioPlayerControls"><a class="btn primary round" id="mainPlay" href="http://uk20freenew.listen2myradio.com:18485/stream" target="_blank" rel="noopener noreferrer" aria-label="Слушать эфир (новая вкладка)"><span aria-hidden="true" class="play-symbol">▶</span></a><div class="player-info"><strong id="playerTitle">Vita Fan Radio</strong><small id="playerArtist">Эфир на Listen2MyRadio</small></div></div></div>
 <dialog aria-labelledby="videoTitle" id="videoDialog"><div class="dialog-head"><h2 id="videoTitle">Видеоэдит</h2><button aria-label="Закрыть видео" class="close" data-close="" type="button">×</button></div><div id="videoContainer"></div><p class="error" id="videoError" role="status"></p></dialog>
 <script>
 'use strict';
@@ -320,7 +320,7 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
   for (const id of ['heroPlay','mainPlay']) {
     document.getElementById(id).addEventListener('click', () => {
       showLatest = true;
-      audioStatus.textContent = 'Чтобы включить звук, нажмите ▶ на странице Listen2MyRadio.';
+      audioStatus.textContent = 'Прямой поток открыт в новой вкладке. Если звук не запустился, браузер мог заблокировать HTTP или сервер не ответил.';
       if (latest) renderLatest();
       else metaStatus.textContent = 'Загружаем последний трек…';
       refresh(true);
