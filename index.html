@@ -148,6 +148,7 @@ footer,body.player-collapsed footer{padding-bottom:calc(var(--player-height) + 3
 /* Записи в музыкальном разделе. */
 .music-development{margin:0 0 16px;color:var(--accent)!important}
 .music-record{display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:12px;background:#110b1d88;min-width:0}
+.music-record + .music-record{margin-top:12px}
 .music-record h3{margin:0;font-size:18px;line-height:1.4}
 .music-record p{margin:0;font-size:14px}
 .music-play[hidden],.music-play-status[hidden],#returnToRadio[hidden]{display:none}
@@ -199,6 +200,30 @@ footer,body.player-collapsed footer{padding-bottom:calc(var(--player-height) + 3
 <h3>Прекрасное далёко (OST «Лёд 2»)</h3>
 <p>Виталия Корниенко, Юрий Медяник, Pluri Art Orchestra</p>
 <div class="music-actions"><button class="btn primary music-play" type="button" hidden><span aria-hidden="true">▶</span> Play</button><a class="btn" href="./prekrasnoe-daleko.mp3" download="Vitaliya_Kornienko_YUrijj_Medyanik_Pluri_Art_Orchestra_Prekrasnoe.mp3">Скачать MP3 ↓</a><span>3:23 · 8,4 МБ</span></div>
+<p class="music-play-status" role="status" hidden></p>
+</article>
+<article class="music-record">
+<h3>Крылатые качели (из фильма «Лёд 3»)</h3>
+<p>Виктория Соломахина, Виталия Корниенко</p>
+<div class="music-actions"><button class="btn primary music-play" type="button" hidden><span aria-hidden="true">▶</span> Play</button><a class="btn" href="./krylatye-kacheli.mp3" download="Viktoriya_Solomakhina_Vitaliya_Kornienko_Krylatye_kacheli_Iz_filma.mp3">Скачать MP3 ↓</a><span>4:01 · 9,6 МБ</span></div>
+<p class="music-play-status" role="status" hidden></p>
+</article>
+<article class="music-record">
+<h3>Это я (OST «Твой цвет»)</h3>
+<p>Катя Гершкович feat. Виталия Корниенко</p>
+<div class="music-actions"><button class="btn primary music-play" type="button" hidden><span aria-hidden="true">▶</span> Play</button><a class="btn" href="./eto-ya.mp3" download="Катя_Гершкович_feat_Виталия_Корниенко_–_Это_я_OST_Твой_цвет_audioball.mp3">Скачать MP3 ↓</a><span>2:36 · 5,2 МБ</span></div>
+<p class="music-play-status" role="status" hidden></p>
+</article>
+<article class="music-record">
+<h3>Одуванчики</h3>
+<p>Виталия Корниенко</p>
+<div class="music-actions"><button class="btn primary music-play" type="button" hidden><span aria-hidden="true">▶</span> Play</button><a class="btn" href="./oduvanchiki.mp3" download="Vita_Kornienko_-_Oduvanchiki_(SkySound7.net).mp3">Скачать MP3 ↓</a><span>1:35 · 3,8 МБ</span></div>
+<p class="music-play-status" role="status" hidden></p>
+</article>
+<article class="music-record">
+<h3>Буратино (из фильма «Буратино»)</h3>
+<p>Виталия Корниенко, Марк Эйдельштейн, Рузиль Минекаев, Степан Белозёров, Анастасия Талызина</p>
+<div class="music-actions"><button class="btn primary music-play" type="button" hidden><span aria-hidden="true">▶</span> Play</button><a class="btn" href="./buratino.mp3" download="Виталия_Корниенко,_Марк_Эйдельштейн,_Рузиль_Минекаев,_Степан_Белозёров.mp3">Скачать MP3 ↓</a><span>2:21 · 5,8 МБ</span></div>
 <p class="music-play-status" role="status" hidden></p>
 </article>
 </section>
@@ -336,13 +361,12 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
   const mainPlay = document.getElementById('mainPlay');
   const radioPlayer = document.getElementById('radioPlayer');
   const returnToRadio = document.getElementById('returnToRadio');
-  const card = document.querySelector('#vita-music .music-record');
-  const trackButton = card.querySelector('.music-play');
-  const notice = card.querySelector('.music-play-status');
-  const trackTitle = card.querySelector('h3').textContent.trim();
-  const trackArtist = card.querySelector('p').textContent.trim();
-  const trackUrl = card.querySelector('a[download]').href;
-  trackButton.hidden = false;
+  const tracks = Array.from(document.querySelectorAll('#vita-music .music-record'), card => ({
+    button: card.querySelector('.music-play'), notice: card.querySelector('.music-play-status'),
+    title: card.querySelector('h3').textContent.trim(), artist: card.querySelector('p').textContent.trim(),
+    url: card.querySelector('a[download]').href
+  }));
+  let selectedTrack = null;
   let mode = 'radio', requested = false, attempt = 0, playbackTimer;
   function updateButtons() {
     const radioActive = mode === 'radio' && requested;
@@ -352,9 +376,11 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     heroPlay.querySelector('.play-symbol').textContent = radioActive ? 'Ⅱ' : '▶';
     mainPlay.setAttribute('aria-label', mode === 'radio' ? (radioActive ? 'Остановить эфир' : 'Слушать эфир') : (trackActive ? 'Приостановить запись' : 'Воспроизвести запись'));
     mainPlay.querySelector('.play-symbol').textContent = requested ? 'Ⅱ' : '▶';
-    trackButton.replaceChildren();
-    const icon = document.createElement('span'); icon.setAttribute('aria-hidden','true'); icon.textContent = trackActive ? 'Ⅱ' : '▶';
-    trackButton.append(icon, trackActive ? 'Пауза' : 'Play');
+    for (const track of tracks) {
+      const active = trackActive && track === selectedTrack;
+      const icon = document.createElement('span'); icon.setAttribute('aria-hidden','true'); icon.textContent = active ? 'Ⅱ' : '▶';
+      track.button.replaceChildren(icon, active ? 'Пауза' : 'Play');
+    }
     returnToRadio.hidden = mode !== 'record';
     radioPlayer.classList.toggle('is-playing-record',mode === 'record');
   }
@@ -384,8 +410,8 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     stopPlayback();
     if (wasRadio) audioStatus.textContent = unavailable;
     else {
-      notice.textContent = 'Не удалось воспроизвести запись. Попробуйте ещё раз или скачайте MP3.';
-      notice.hidden = false;
+      selectedTrack.notice.textContent = 'Не удалось воспроизвести запись. Попробуйте ещё раз или скачайте MP3.';
+      selectedTrack.notice.hidden = false;
     }
   }
   function playSelected() {
@@ -395,17 +421,19 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     if (mode === 'radio') playbackTimer = setTimeout(() => failed(token),20000);
     audio.play().catch(() => failed(token));
   }
-  function toggleRecord() {
-    if (mode === 'record' && requested) { pauseRecord(); return; }
-    if (mode !== 'record') {
-      const wasPlaying = requested;
+  function toggleRecord(track) {
+    if (!track) return;
+    if (mode === 'record' && selectedTrack === track && requested) { pauseRecord(); return; }
+    if (mode !== 'record' || selectedTrack !== track) {
+      const wasRadio = mode === 'radio' && requested;
       stopPlayback();
-      if (wasPlaying) audioStatus.textContent = 'Эфир остановлен.';
+      if (wasRadio) audioStatus.textContent = 'Эфир остановлен.';
       mode = 'record';
+      selectedTrack = track;
     }
-    notice.hidden = true;
-    setBottomDetails(trackTitle,trackArtist);
-    if (!audio.hasAttribute('src')) audio.src = trackUrl;
+    for (const item of tracks) item.notice.hidden = true;
+    setBottomDetails(track.title,track.artist);
+    if (!audio.hasAttribute('src')) audio.src = track.url;
     if (radioPlayer.classList.contains('is-collapsed')) setPlayerCollapsed(false);
     playSelected();
   }
@@ -413,7 +441,8 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     if (mode === 'radio' && requested) { stopPlayback(); audioStatus.textContent = 'Эфир остановлен.'; return; }
     if (mode === 'record') stopPlayback();
     mode = 'radio';
-    notice.hidden = true;
+    selectedTrack = null;
+    for (const item of tracks) item.notice.hidden = true;
     audioStatus.textContent = 'Подключаемся к эфиру…';
     audio.src = streamUrl;
     playSelected();
@@ -502,8 +531,11 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     toggleRadio();
     mainPlay.focus({preventScroll:true});
   });
-  mainPlay.addEventListener('click',() => mode === 'record' ? toggleRecord() : toggleRadio());
-  trackButton.addEventListener('click',toggleRecord);
+  mainPlay.addEventListener('click',() => mode === 'record' ? toggleRecord(selectedTrack) : toggleRadio());
+  for (const track of tracks) {
+    track.button.hidden = false;
+    track.button.addEventListener('click',() => toggleRecord(track));
+  }
   refresh();
   setInterval(refresh, 90000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checkedAt >= 90000) refresh(); });
