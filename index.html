@@ -412,13 +412,22 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     if (playerSource.textContent !== artist) playerSource.textContent = artist;
     if (playerSource.title !== artist) playerSource.title = artist;
   }
+  let retryTimer, retryCount = 0;
+  const retryDelays = [2000, 4000, 8000, 15000, 30000];
+  const wantsRadio = () => requested && mode === 'radio';
+  function clearAudio() {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
   function stopPlayback() {
     requested = false;
     ++attempt;
     clearTimeout(playbackTimer);
-    audio.pause();
-    audio.removeAttribute('src');
-    audio.load();
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+    retryCount = 0;
+    clearAudio();
     updateButtons();
   }
   function pauseRecord() {
@@ -427,23 +436,44 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     audio.pause();
     updateButtons();
   }
-  const unavailable = 'Не удалось запустить эфир. Попробуйте ещё раз.';
-  function failed(token) {
+  function failed(token, error) {
     if (token !== attempt || !requested) return;
-    const wasRadio = mode === 'radio';
-    stopPlayback();
-    if (wasRadio) audioStatus.textContent = unavailable;
-    else {
-      selectedTrack.notice.textContent = 'Не удалось воспроизвести запись. Попробуйте ещё раз или скачайте MP3.';
-      selectedTrack.notice.hidden = false;
+    if (mode === 'radio') {
+      if (error?.name === 'NotAllowedError') {
+        stopPlayback();
+        audioStatus.textContent = 'Браузер заблокировал воспроизведение. Нажмите «Слушать эфир».';
+      } else queueRadioRetry(token);
+      return;
     }
+    stopPlayback();
+    selectedTrack.notice.textContent = 'Не удалось воспроизвести запись. Попробуйте ещё раз или скачайте MP3.';
+    selectedTrack.notice.hidden = false;
   }
   function playSelected() {
     requested = true;
     updateButtons();
     const token = ++attempt;
-    if (mode === 'radio') playbackTimer = setTimeout(() => failed(token),20000);
-    audio.play().catch(() => failed(token));
+    audio.play().catch(error => failed(token, error));
+  }
+  function startRadioConnection() {
+    if (!wantsRadio()) return;
+    const token = ++attempt;
+    audio.src = streamUrl;
+    clearTimeout(playbackTimer);
+    playbackTimer = setTimeout(() => failed(token), 25000);
+    audio.play().catch(error => failed(token, error));
+  }
+  function queueRadioRetry(token) {
+    if (token !== attempt || !wantsRadio() || retryTimer !== undefined) return;
+    ++attempt;
+    clearTimeout(playbackTimer);
+    const delay = retryDelays[Math.min(retryCount++, retryDelays.length - 1)];
+    audioStatus.textContent = 'Связь с эфиром прервалась. Переподключаемся…';
+    retryTimer = setTimeout(() => {
+      retryTimer = undefined;
+      startRadioConnection();
+    }, delay);
+    clearAudio();
   }
   function toggleRecord(track) {
     if (!track) return;
@@ -468,8 +498,9 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     selectedTrack = null;
     for (const item of tracks) item.notice.hidden = true;
     audioStatus.textContent = 'Подключаемся к эфиру…';
-    audio.src = streamUrl;
-    playSelected();
+    requested = true;
+    updateButtons();
+    startRadioConnection();
     showLatest = true;
     if (latest) renderLatest();
     else {
@@ -479,21 +510,29 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     refresh(true);
   }
   audio.addEventListener('playing', () => {
-    if (!requested || mode !== 'radio') return;
+    if (!wantsRadio() || retryTimer !== undefined || audio.paused) return;
     clearTimeout(playbackTimer);
+    retryCount = 0;
     audioStatus.textContent = 'Эфир играет на этой странице.';
   });
-  audio.addEventListener('waiting', () => { if (requested && mode === 'radio') audioStatus.textContent = 'Загружаем эфир…'; });
+  audio.addEventListener('waiting', () => {
+    if (!wantsRadio() || retryTimer !== undefined) return;
+    audioStatus.textContent = 'Загружаем эфир…';
+    const token = attempt;
+    clearTimeout(playbackTimer);
+    playbackTimer = setTimeout(() => failed(token), 25000);
+  });
   audio.addEventListener('pause', () => {
-    if (!requested || !audio.paused || audio.ended) return;
+    if (!requested || !audio.paused || audio.ended || retryTimer !== undefined || !audio.hasAttribute('src')) return;
+    // A user/media-controller pause is a stop, not a network failure.
     if (mode === 'record') pauseRecord();
-    else { stopPlayback(); audioStatus.textContent = 'Эфир остановлен.'; }
+    else if (!audio.error) { stopPlayback(); audioStatus.textContent = 'Эфир остановлен.'; }
   });
   audio.addEventListener('error', () => { if (audio.error) failed(attempt); });
   audio.addEventListener('ended', () => {
     if (!requested || !audio.ended) return;
     if (mode === 'record') { audio.currentTime = 0; pauseRecord(); }
-    else { stopPlayback(); audioStatus.textContent = 'Поток завершился. Можно подключиться снова.'; }
+    else queueRadioRetry(attempt);
   });
   function renderLatest(failed = false) {
     if (!showLatest) return;
