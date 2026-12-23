@@ -407,8 +407,10 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     radioPlayer.classList.toggle('is-playing-record',mode === 'record');
   }
   function setBottomDetails(title, artist) {
-    playerTitle.textContent = playerTitle.title = title;
-    playerSource.textContent = playerSource.title = artist;
+    if (playerTitle.textContent !== title) playerTitle.textContent = title;
+    if (playerTitle.title !== title) playerTitle.title = title;
+    if (playerSource.textContent !== artist) playerSource.textContent = artist;
+    if (playerSource.title !== artist) playerSource.title = artist;
   }
   function stopPlayback() {
     requested = false;
@@ -498,8 +500,8 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     if (latest) {
       const title = latest.title.trim();
       const source = 'RadioBOSS · ' + formatter.format(new Date(latest.recordedAt)) + ' МСК';
-      liveTitle.textContent = title;
-      liveSource.textContent = source;
+      if (liveTitle.textContent !== title) liveTitle.textContent = title;
+      if (liveSource.textContent !== source) liveSource.textContent = source;
       if (mode === 'radio') setBottomDetails(title,source);
       metaStatus.textContent = failed ? 'Не удалось обновить данные. Показана последняя полученная запись.' : 'Последняя запись в истории эфира.';
     } else {
@@ -513,7 +515,7 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     if (pending || (document.hidden && !force)) return;
     pending = true;
     try {
-      const response = await fetch(endpoint, {credentials:'omit', signal:AbortSignal.timeout(8000)});
+      const response = await fetch(endpoint + '?t=' + Date.now(), {credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(8000)});
       if (!response.ok) throw new Error('history unavailable');
       const {tracks} = await response.json();
       if (!Array.isArray(tracks)) throw new Error('invalid history');
@@ -559,8 +561,14 @@ window.addEventListener('resize',updateChromeSize);updateChromeSize();
     track.button.addEventListener('click',() => toggleRecord(track));
   }
   refresh();
-  setInterval(refresh, 90000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - checkedAt >= 90000) refresh(); });
+  // Обновляем текущий трек раз в секунду только во время прямого эфира.
+  setInterval(() => {
+    if (mode === 'radio' && requested) refresh(true);
+    else if (Date.now() - checkedAt >= 90000) refresh();
+  }, 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && ((mode === 'radio' && requested) || Date.now() - checkedAt >= 90000)) refresh(true);
+  });
 })();
 </script>
 </body>
